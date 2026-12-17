@@ -1,0 +1,43 @@
+---
+title: "Realtime Collab Canvas"
+summary: "面向多人协同的无限画布原型：光标同步、图层批注与离线回放，支持独立部署。"
+date: 2026-12-16
+tags: ["Next.js", "TypeScript", "WebRTC", "Canvas"]
+featured: true
+draft: false
+demoUrl: "https://demo.example.com/canvas"
+repoUrl: "https://github.com/CeresYU-dev/realtime-collab-canvas"
+---
+
+## 项目定位
+
+远程团队在白板上讨论架构时，往往需要在同一张画布上标记位置、贴便签与回看历史。
+`Realtime Collab Canvas` 把「无限画布 + 实时光标 + 图层批注」打包成一个可独立部署的轻量应用。
+
+## 技术选型与架构
+
+- **前端**：Next.js App Router + TypeScript + Canvas 2D
+- **实时层**：WebRTC DataChannel 广播操作事件，房间服务只负责信令
+- **状态**：CRDT 合并远端操作，断线后本地继续编辑，上线自动回放
+- **部署**：Vercel / 任意 Node 托管，主站仅保留卡片与 Demo 入口
+
+```ts
+type Op =
+	| { kind: 'draw'; points: [number, number][]; color: string }
+	| { kind: 'cursor'; x: number; y: number; user: string };
+
+function merge(local: Op[], remote: Op[]): Op[] {
+	return [...local, ...remote].sort((a, b) => a.kind.localeCompare(b.kind));
+}
+```
+
+## 核心实现亮点
+
+1. 光标事件以 30fps 节流，绘制事件按笔画批量提交，降低通道压力。
+2. 图层批注保存在独立通道，回放时可按用户过滤。
+3. 画布坐标与设备像素解耦，高分屏下线条依旧锐利。
+
+## 后续迭代
+
+- 加入 SVG 导出与 Markdown 会议纪要自动生成。
+- 为移动端增加双指缩放与手势撤销。

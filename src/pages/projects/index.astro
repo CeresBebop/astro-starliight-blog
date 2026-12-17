@@ -1,0 +1,54 @@
+---
+import ChannelLayout from '../../layouts/ChannelLayout.astro';
+import ProjectCard from '../../components/ProjectCard.astro';
+import { byDateDesc, publishedProjects } from '../../lib/content';
+import { withBase } from '../../lib/paths';
+
+const all = byDateDesc(await publishedProjects());
+const tags = [...new Set(all.flatMap((project) => project.data.tags))].sort((a, b) => a.localeCompare(b));
+const activeTag = Astro.url.searchParams.get('tag') ?? '';
+const projects = activeTag ? all.filter((project) => project.data.tags.includes(activeTag)) : all;
+const listHref = withBase('/projects/');
+---
+
+<ChannelLayout title="Projects · 编程作品" description="编程作品集：项目卡片、技术栈与外部 Demo">
+	<div class="channel-page">
+		<p class="channel-intro">
+			这里收录可运行的产品原型、工具与实验。重型应用只放卡片与外部部署入口，
+			轻量化项目则保留 MDX 详情页与交互演示。
+		</p>
+
+		<div class="filter-bar">
+			<span class="label">技术栈筛选：</span>
+			<a class:list={['filter-chip', { 'is-active': !activeTag }]} href={listHref}>全部</a>
+			{tags.map((tag) => (
+				<a
+					class:list={['filter-chip', { 'is-active': activeTag === tag }]}
+					href={`${listHref}?tag=${encodeURIComponent(tag)}`}
+				>
+					{tag}
+				</a>
+			))}
+		</div>
+
+		{projects.length ? (
+			<div class="card-grid">
+				{projects.map((project) => <ProjectCard project={project} />)}
+			</div>
+		) : (
+			<p class="empty-note">当前筛选条件下没有作品。</p>
+		)}
+	</div>
+</ChannelLayout>
+
+<style>
+	.channel-page {
+		display: grid;
+		gap: 1.5rem;
+	}
+	.channel-intro,
+	.empty-note {
+		color: var(--sl-color-gray-3);
+		line-height: 1.7;
+	}
+</style>

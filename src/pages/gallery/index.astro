@@ -1,0 +1,164 @@
+---
+import { getImage } from 'astro:assets';
+import ChannelLayout from '../../layouts/ChannelLayout.astro';
+import { byDateDesc, publishedGallery } from '../../lib/content';
+import { withBase } from '../../lib/paths';
+
+const all = byDateDesc(await publishedGallery());
+const categories = [...new Set(all.map((item) => item.data.category))].sort((a, b) => a.localeCompare(b));
+const activeCategory = Astro.url.searchParams.get('category') ?? '';
+const listHref = withBase('/gallery/');
+const entries = activeCategory ? all.filter((item) => item.data.category === activeCategory) : all;
+
+// 本地图片交给 Astro image() 生成优化后的缩略图与大图；外部 HTTPS 图床直链保持原样。
+const tiles = await Promise.all(
+	entries.map(async (entry) => {
+		const image = entry.data.image;
+		const thumb = typeof image === 'string' ? image : (await getImage({ src: image, width: 720 })).src;
+		const full = typeof image === 'string' ? image : (await getImage({ src: image, width: 1600 })).src;
+		return {
+			id: entry.id,
+			title: entry.data.title,
+			description: entry.data.description,
+			category: entry.data.category,
+			exif: entry.data.exif ?? '',
+			date: entry.data.date.toISOString().slice(0, 10),
+			thumb,
+			full,
+		};
+	}),
+);
+---
+
+<ChannelLayout title="Gallery · 视觉画廊" description="摄影、设计与插画的视觉归档">
+	<div class="channel-page">
+		<p class="channel-intro">
+			点击任意作品打开灯箱：支持大图、创作说明与 EXIF 信息，键盘 ← / → 切换，ESC 关闭。
+		</p>
+
+		<div class="filter-bar">
+			<span class="label">分类：</span>
+			<a class:list={['filter-chip', { 'is-active': !activeCategory }]} href={listHref}>全部</a>
+			{categories.map((category) => (
+				<a
+					class:list={['filter-chip', { 'is-active': activeCategory === category }]}
+					href={`${listHref}?category=${encodeURIComponent(category)}`}
+				>
+					{category}
+				</a>
+			))}
+		</div>
+
+		{tiles.length ? (
+			<div class="masonry">
+				{tiles.map((tile) => (
+					<button
+						type="button"
+						class="gallery-tile"
+						data-full={tile.full}
+						data-title={tile.title}
+						data-description={tile.description}
+						data-category={tile.category}
+						data-exif={tile.exif}
+						data-date={tile.date}
+						aria-label={`查看大图：${tile.title}`}
+					>
+						<img src={tile.thumb} alt={tile.title} loading="lazy" />
+						<span class="tile-caption">
+							<strong>{tile.title}</strong>
+							<span>{tile.category} · {tile.date}</span>
+						</span>
+					</button>
+				))}
+			</div>
+		) : (
+			<p class="empty-note">当前分类下没有作品。</p>
+		)}
+	</div>
+</ChannelLayout>
+
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="作品大图预览" aria-hidden="true" hidden>
+	<button type="button" class="lb-close" id="lb-close" aria-label="关闭">×</button>
+	<button type="button" class="lb-prev" id="lb-prev" aria-label="上一张">‹</button>
+	<figure>
+		<img id="lb-image" src="" alt="" />
+		<figcaption>
+			<strong id="lb-title"></strong>
+			<p id="lb-description"></p>
+			<p id="lb-meta"></p>
+		</figcaption>
+	</figure>
+	<button type="button" class="lb-next" id="lb-next" aria-label="下一张">›</button>
+</div>
+
+<script>
+	const lightbox = document.getElementById('lightbox') as HTMLDivElement;
+	const lbImage = document.getElementById('lb-image') as HTMLImageElement;
+	const lbTitle = document.getElementById('lb-title') as HTMLElement;
+	const lbDescription = document.getElementById('lb-description') as HTMLElement;
+	const lbMeta = document.getElementById('lb-meta') as HTMLElement;
+	const closeButton = document.getElementById('lb-close') as HTMLButtonElement;
+	const prevButton = document.getElementById('lb-prev') as HTMLButtonElement;
+	const nextButton = document.getElementById('lb-next') as HTMLButtonElement;
+	const tiles = Array.from(document.querySelectorAll<HTMLButtonElement>('.gallery-tile'));
+
+	let current = 0;
+	let previousOverflow = '';
+
+	function render(index: number) {
+		if (!tiles.length) return;
+		current = (index + tiles.length) % tiles.length;
+		const tile = tiles[current];
+		const dataset = tile.dataset;
+		lbImage.src = dataset.full ?? '';
+		lbImage.alt = dataset.title ?? '';
+		lbTitle.textContent = dataset.title ?? '';
+		lbDescription.textContent = dataset.description ?? '';
+		const meta = [dataset.category, dataset.date, dataset.exif].filter(Boolean).join(' · ');
+		lbMeta.textContent = meta;
+	}
+
+	function open(index: number) {
+		previousOverflow = document.body.style.overflow;
+		document.body.style.overflow = 'hidden';
+		lightbox.hidden = false;
+		lightbox.setAttribute('aria-hidden', 'false');
+		render(index);
+		closeButton.focus();
+	}
+
+	function close() {
+		lightbox.hidden = true;
+		lightbox.setAttribute('aria-hidden', 'true');
+		document.body.style.overflow = previousOverflow;
+		tiles[current]?.focus();
+	}
+
+	tiles.forEach((tile, index) => tile.addEventListener('click', () => open(index)));
+	closeButton.addEventListener('click', close);
+	prevButton.addEventListener('click', () => render(current - 1));
+	nextButton.addEventListener('click', () => render(current + 1));
+
+	lightbox.addEventListener('click', (event) => {
+		if (event.target === lightbox) close();
+	});
+
+	document.addEventListener('keydown', (event) => {
+		if (lightbox.hidden) return;
+		if (event.key === 'Escape') close();
+		if (event.key === 'ArrowLeft') render(current - 1);
+		if (event.key === 'ArrowRight') render(current + 1);
+	});
+</script>
+
+<style>
+	.channel-page {
+		display: grid;
+		gap: 1.25rem;
+	}
+	.channel-intro,
+	.empty-note {
+		color: var(--sl-color-gray-3);
+		line-height: 1.7;
+	}
+</style>

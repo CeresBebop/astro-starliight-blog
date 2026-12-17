@@ -1,0 +1,52 @@
+---
+import { tagHref } from '../lib/paths';
+
+interface Props {
+	tags: string[];
+	channel: 'projects' | 'notes';
+	active?: string;
+}
+
+const { tags, channel, active } = Astro.props;
+---
+
+<ul class="tag-list">
+	{tags.map((tag) => (
+		<li>
+			<a
+				href={tagHref(channel, tag)}
+				class:list={['tag-chip', { 'is-active': active === tag }]}
+			>
+				{tag}
+			</a>
+		</li>
+	))}
+</ul>
+
+<style>
+	.tag-list {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		list-style: none;
+		padding: 0;
+		margin: 0;
+	}
+	.tag-chip {
+		display: inline-block;
+		padding: 0.15rem 0.55rem;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 999px;
+		font-size: var(--sl-text-xs);
+		line-height: 1.6;
+		color: var(--sl-color-gray-3);
+		text-decoration: none;
+		transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+	}
+	.tag-chip:hover,
+	.tag-chip.is-active {
+		border-color: var(--sl-color-accent);
+		color: var(--sl-color-accent);
+		background: var(--sl-color-accent-low);
+	}
+</style>

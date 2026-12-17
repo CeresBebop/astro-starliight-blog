@@ -1,0 +1,47 @@
+---
+title: "Content Collections 与子路径部署的两个坑"
+summary: "记录 Astro 7 下 image() 的正确用法，以及 GitHub Pages base 路径下静态资源与 RSS 链接的处理方式。"
+date: 2026-12-12
+category: "前端工程"
+tags: ["Astro", "GitHub Pages", "图片优化"]
+draft: false
+---
+
+## image() 不在 astro:content 里
+
+在 Astro 7 中，`image()` 通过 schema 函数的上下文传入，而不是从 `astro:content` 命名导入：
+
+```ts
+const gallery = defineCollection({
+	loader: glob({ base: './src/content/gallery', pattern: '**/*.md' }),
+	schema: ({ image }) =>
+		z.object({
+			title: z.string(),
+			image: z.union([image(), z.string().url()]),
+		}),
+});
+```
+
+这样本地图片会变成 `ImageMetadata`，直接交给 `<Image />` 做优化；外部图床链接则保持字符串。
+
+## BASE_URL 必须贯穿所有站内链接
+
+配置 `base: '/repo-name'` 后，任何硬编码的 `/notes/` 都会指向域名根目录。
+一个最小辅助函数就能解决：
+
+```ts
+const BASE = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
+export const withBase = (path: string) => `${BASE}${path.startsWith('/') ? path : `/${path}`}`;
+```
+
+## RSS 链接
+
+`context.site` 只包含 `site`，不含 `base`。拼装条目链接时要显式加上 base：
+
+```ts
+const site = new URL(import.meta.env.BASE_URL, context.site).toString();
+const link = new URL(withBase(`/notes/${id}/`), site).toString();
+```
+
+本地开发（`base` 生效时地址为 `/repo-name/notes/`）与 `npm run preview` 的行为一致，
+但 `astro dev` 首次启动后建议刷新一次，确保 Pagefind 索引与静态资源路径都已生成。

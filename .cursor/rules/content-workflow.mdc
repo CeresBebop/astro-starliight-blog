@@ -1,0 +1,17 @@
+---
+description: Starlight 四合一站点的内容录入与工程自检规范
+globs: ["src/content/**", "src/assets/**", "astro.config.mjs", "src/content.config.ts"]
+alwaysApply: true
+---
+
+# Starlight 四合一站点内容协作规范
+
+与项目根目录 `AGENTS.md` 保持一致：
+
+- 内容集合：`projects`（作品）、`notes`（技术笔记）、`gallery`（画廊）；`docs` 保留给 Starlight 原生文档。
+- 文件名统一 `kebab-case`，日期统一 `YYYY-MM-DD`。
+- 未发布内容必须 `draft: true`；列表、首页、RSS 与检索会自动过滤。
+- 所有站内链接使用 `src/lib/paths.ts` 的 `withBase()`，兼容 GitHub Pages 子路径。
+- `gallery.image` 支持本地相对路径（走 Astro `image()` 优化）与 HTTPS 图床直链；本地单图建议 ≤ 3MB。
+- `notes` 的 `readingTime` 可省略，缺省时按中英文字数自动估算；公式使用 KaTeX 语法。
+- Schema / 路由 / 组件 / 配置变更后执行 `npx astro check` 与 `npm run build`。

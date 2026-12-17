@@ -1,0 +1,80 @@
+---
+import ChannelLayout from '../../layouts/ChannelLayout.astro';
+import NoteCard from '../../components/NoteCard.astro';
+import { byDateDesc, publishedNotes } from '../../lib/content';
+import { categoryHref, withBase } from '../../lib/paths';
+
+const all = byDateDesc(await publishedNotes());
+const categories = [...new Set(all.map((note) => note.data.category))].sort((a, b) => a.localeCompare(b));
+const tags = [...new Set(all.flatMap((note) => note.data.tags))].sort((a, b) => a.localeCompare(b));
+
+const activeTag = Astro.url.searchParams.get('tag') ?? '';
+const activeCategory = Astro.url.searchParams.get('category') ?? '';
+const listHref = withBase('/notes/');
+
+const notes = all.filter(
+	(note) =>
+		(!activeTag || note.data.tags.includes(activeTag)) &&
+		(!activeCategory || note.data.category === activeCategory),
+);
+---
+
+<ChannelLayout title="Notes · 技术笔记" description="技术笔记与知识沉淀，支持标签归档与全文检索">
+	<div class="channel-page">
+		<p class="channel-intro">
+			长文保留 Starlight 原生可读性排版、代码高亮与目录；数学公式、标签归档与站点搜索均可直接使用。
+		</p>
+
+		<div class="filter-bar">
+			<span class="label">分类：</span>
+			<a class:list={['filter-chip', { 'is-active': !activeCategory }]} href={listHref}>全部</a>
+			{categories.map((category) => (
+				<a
+					class:list={['filter-chip', { 'is-active': activeCategory === category }]}
+					href={categoryHref(category)}
+				>
+					{category}
+				</a>
+			))}
+		</div>
+
+		<div class="filter-bar">
+			<span class="label">标签：</span>
+			<a
+				class:list={['filter-chip', { 'is-active': !activeTag }]}
+				href={activeCategory ? categoryHref(activeCategory) : listHref}
+			>全部</a>
+			{tags.map((tag) => (
+				<a
+					class:list={['filter-chip', { 'is-active': activeTag === tag }]}
+					href={`${listHref}?tag=${encodeURIComponent(tag)}${activeCategory ? `&category=${encodeURIComponent(activeCategory)}` : ''}`}
+				>
+					{tag}
+				</a>
+			))}
+		</div>
+
+		{notes.length ? (
+			<div class="note-list">
+				{notes.map((note) => <NoteCard note={note} activeTag={activeTag} />)}
+			</div>
+		) : (
+			<p class="empty-note">当前筛选条件下没有笔记。</p>
+		)}
+	</div>
+</ChannelLayout>
+
+<style>
+	.channel-page {
+		display: grid;
+		gap: 1.25rem;
+	}
+	.channel-intro,
+	.empty-note {
+		color: var(--sl-color-gray-3);
+		line-height: 1.7;
+	}
+	.note-list {
+		display: grid;
+	}
+</style>

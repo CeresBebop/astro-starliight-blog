@@ -1,0 +1,40 @@
+---
+title: "Edge Image Optimizer"
+summary: "在边缘节点完成图片裁剪、格式协商与缓存标签管理的服务，降低源站带宽。"
+date: 2026-12-10
+tags: ["Cloudflare Workers", "TypeScript", "WebP", "Cache"]
+featured: true
+draft: false
+demoUrl: "https://demo.example.com/edge-image"
+repoUrl: "https://github.com/CeresYU-dev/edge-image-optimizer"
+---
+
+## 背景
+
+个人站点里的高清原图往往占据大部分流量。这个项目把缩放与格式转换推到边缘节点，
+源站只保留一份原图，请求侧通过 `Accept` 头协商 WebP / AVIF。
+
+## 关键流程
+
+```ts
+export default {
+	async fetch(request: Request, env: Env): Promise<Response> {
+		const url = new URL(request.url);
+		const width = Number(url.searchParams.get('w') ?? 800);
+		const accept = request.headers.get('Accept') ?? '';
+		const format = accept.includes('avif') ? 'avif' : 'webp';
+		const key = `${url.pathname}:${width}:${format}`;
+
+		const cached = await env.ASSETS.get(key, 'arrayBuffer');
+		if (cached) return new Response(cached, { headers: { 'Cache-Control': 'public, max-age=31536000' } });
+
+		const response = await fetch(env.ORIGIN + url.pathname);
+		// 省略：调用图像服务生成目标尺寸与格式后写入 KV
+		return response;
+	},
+};
+```
+
+## 效果
+
+在示例画廊场景下，首屏图片总体积下降约 62%，构建时不再需要为每张图生成所有尺寸。

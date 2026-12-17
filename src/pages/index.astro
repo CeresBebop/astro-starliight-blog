@@ -1,0 +1,136 @@
+---
+import { getImage } from 'astro:assets';
+import ChannelLayout from '../layouts/ChannelLayout.astro';
+import ProjectCard from '../components/ProjectCard.astro';
+import NoteCard from '../components/NoteCard.astro';
+import {
+	byDateDesc,
+	publishedGallery,
+	publishedNotes,
+	publishedProjects,
+} from '../lib/content';
+import { withBase } from '../lib/paths';
+
+const projects = byDateDesc(await publishedProjects());
+const featuredProjects = projects.filter((project) => project.data.featured).slice(0, 4);
+
+const notes = byDateDesc(await publishedNotes()).slice(0, 5);
+
+const gallery = byDateDesc(await publishedGallery()).slice(0, 6);
+const galleryPreviews = await Promise.all(
+	gallery.map(async (entry) => {
+		const image = entry.data.image;
+		const src = typeof image === 'string' ? image : (await getImage({ src: image, width: 480 })).src;
+		return { entry, src };
+	}),
+);
+
+// TODO 占位：换成你自己的社交主页地址
+const socials = [
+	{ label: 'GitHub', href: 'https://github.com/CeresYU-dev' },
+	{ label: 'RSS', href: withBase('/rss.xml') },
+];
+
+const channels = [
+	{ label: '浏览作品', href: withBase('/projects/'), primary: true },
+	{ label: '阅读笔记', href: withBase('/notes/'), primary: false },
+	{ label: '走进画廊', href: withBase('/gallery/'), primary: false },
+];
+---
+
+<ChannelLayout
+	title="个人主页"
+	description="个人主页 · 编程作品 · 技术笔记 · 视觉画廊"
+>
+	<div class="channel-page">
+		<section class="site-hero">
+			<p class="hero-kicker">Hello, I'm Yu</p>
+			<h1>用代码解决问题，也用画面记录生活。</h1>
+			<p class="hero-lead">
+				这里是我把工程实践、学习沉淀与视觉观察放在一起的个人站点：
+				从可运行的产品原型，到可复用的技术笔记，再到光影与设计的瞬间。
+			</p>
+			<div class="hero-socials">
+				{socials.map((item) => (
+					<a class="pill" href={item.href} target={item.href.startsWith('http') ? '_blank' : undefined} rel="noopener noreferrer">
+						{item.label}
+					</a>
+				))}
+			</div>
+			<div class="hero-channels">
+				{channels.map((item) => (
+					<a class:list={['pill', { primary: item.primary }]} href={item.href}>{item.label} →</a>
+				))}
+			</div>
+		</section>
+
+		<section aria-labelledby="featured-projects">
+			<div class="section-heading">
+				<h2 id="featured-projects">精选编程作品</h2>
+				<a class="pill" href={withBase('/projects/')}>全部作品 →</a>
+			</div>
+			{featuredProjects.length ? (
+				<div class="card-grid">
+					{featuredProjects.map((project) => <ProjectCard project={project} />)}
+				</div>
+			) : (
+				<p class="empty-note">暂无精选作品，去 Projects 频道添加吧。</p>
+			)}
+		</section>
+
+		<section aria-labelledby="recent-notes">
+			<div class="section-heading">
+				<h2 id="recent-notes">最新技术笔记</h2>
+				<a class="pill" href={withBase('/notes/')}>全部笔记 →</a>
+			</div>
+			{notes.length ? (
+				<div class="note-list">
+					{notes.map((note) => <NoteCard note={note} />)}
+				</div>
+			) : (
+				<p class="empty-note">还没有发布笔记。</p>
+			)}
+		</section>
+
+		<section aria-labelledby="gallery-preview">
+			<div class="section-heading">
+				<h2 id="gallery-preview">精选画廊</h2>
+				<a class="pill" href={withBase('/gallery/')}>查看全部画廊 →</a>
+			</div>
+			{galleryPreviews.length ? (
+				<div class="gallery-preview">
+					{galleryPreviews.map(({ entry, src }) => (
+						<a href={withBase('/gallery/')} aria-label={`查看 ${entry.data.title}`}>
+							<img src={src} alt={entry.data.title} loading="lazy" />
+						</a>
+					))}
+				</div>
+			) : (
+				<p class="empty-note">画廊还是空的。</p>
+			)}
+		</section>
+	</div>
+</ChannelLayout>
+
+<style>
+	.channel-page {
+		display: grid;
+		gap: 3rem;
+	}
+	.section-heading {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 0.75rem;
+		margin-bottom: 1.25rem;
+		padding-bottom: 0.6rem;
+		border-bottom: 1px solid var(--sl-color-gray-5);
+	}
+	.section-heading h2 {
+		margin: 0;
+	}
+	.empty-note {
+		color: var(--sl-color-gray-3);
+	}
+</style>

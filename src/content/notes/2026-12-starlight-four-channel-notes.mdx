@@ -1,0 +1,61 @@
+---
+title: "用 Astro Starlight 搭一个四合一站点"
+summary: "梳理 Starlight 自定义页面与原生文档体系的边界：StarlightPage、侧边栏、Pagefind 与草稿过滤如何共存。"
+date: 2026-12-16
+category: "架构设计"
+tags: ["Astro", "Starlight", "内容集合"]
+draft: false
+---
+
+## 为什么需要自定义页面
+
+Starlight 的原生路由围绕 `docs` 内容集合运转，适合连续阅读的文档。
+个人站点的作品集、画廊与笔记列表更像「应用页面」，需要卡片网格、筛选器与灯箱。
+两者混在同一个集合里会让侧边栏和检索结果变得混乱。
+
+我们的做法是保留 `docs` 集合给 Starlight，同时为 `projects`、`notes`、`gallery`
+各建一个独立集合，页面用 `StarlightPage` 承载：
+
+```astro
+---
+import StarlightPage from '@astrojs/starlight/components/StarlightPage.astro';
+---
+
+<StarlightPage frontmatter={{ title: 'Projects' }}>
+  <p>自定义内容会保留顶栏、侧边栏、搜索与亮暗色切换。</p>
+</StarlightPage>
+```
+
+## 路由与侧边栏边界
+
+自定义页面不进入 `docs` 集合，因此不能通过 `autogenerate` 出现在侧边栏。
+解决方案是在 `astro.config.mjs` 里写明确的 `link` 条目：
+
+```js
+sidebar: [
+  { label: 'Home', link: '/' },
+  { label: 'Projects', link: '/projects/' },
+  { label: 'Notes', link: '/notes/' },
+  { label: 'Gallery', link: '/gallery/' },
+];
+```
+
+## 搜索为什么仍然可用
+
+`StarlightPage` 渲染的是完整的 Starlight `Page` 组件，`data-pagefind-body` 依然会被注入。
+因此 Pagefind 会同时索引文档页和自定义页面，不需要额外的搜索适配层。
+
+需要注意两点：
+
+1. 草稿内容不要渲染成页面，直接从 `getCollection()` 查询阶段过滤。
+2. 站内链接统一走 `import.meta.env.BASE_URL` 辅助函数，否则 GitHub Pages 子路径下会 404。
+
+## 数学表达
+
+阅读时长估算可以看作加权求和：
+
+$$
+T = \left\lceil \frac{N_{\text{CJK}}}{300} + \frac{N_{\text{latin}}}{200} \right\rceil
+$$
+
+其中 $N_{\text{CJK}}$ 是中文字符数，$N_{\text{latin}}$ 是英文词数。

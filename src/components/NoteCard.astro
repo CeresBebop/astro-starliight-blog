@@ -1,0 +1,68 @@
+---
+import type { NoteEntry } from '../lib/content';
+import { formatDate, readingMinutes } from '../lib/content';
+import { withBase } from '../lib/paths';
+import TagList from './TagList.astro';
+
+interface Props {
+	note: NoteEntry;
+	activeTag?: string;
+}
+
+const { note, activeTag } = Astro.props;
+const { title, summary, date, tags, category } = note.data;
+const href = withBase(`/notes/${note.id}/`);
+const minutes = readingMinutes(note);
+---
+
+<article class="note-card">
+	<div class="note-meta">
+		<time datetime={date.toISOString()}>{formatDate(date)}</time>
+		<span aria-hidden="true">·</span>
+		<span>{minutes} 分钟阅读</span>
+		<span aria-hidden="true">·</span>
+		<span class="category">{category}</span>
+	</div>
+	<h3><a href={href}>{title}</a></h3>
+	<p>{summary}</p>
+	<TagList tags={tags} channel="notes" active={activeTag} />
+</article>
+
+<style>
+	.note-card {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		padding: 1.1rem 0;
+		border-bottom: 1px solid var(--sl-color-gray-5);
+	}
+	.note-card:last-child {
+		border-bottom: none;
+	}
+	.note-meta {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+	}
+	.category {
+		color: var(--sl-color-accent);
+	}
+	h3 {
+		margin: 0;
+		font-size: var(--sl-text-lg);
+	}
+	h3 a {
+		text-decoration: none;
+	}
+	h3 a:hover {
+		color: var(--sl-color-accent);
+	}
+	p {
+		margin: 0;
+		font-size: var(--sl-text-sm);
+		line-height: 1.6;
+		color: var(--sl-color-gray-3);
+	}
+</style>

@@ -1,0 +1,119 @@
+---
+import type { ProjectEntry } from '../lib/content';
+import { formatDate } from '../lib/content';
+import { withBase } from '../lib/paths';
+import Media from './Media.astro';
+import TagList from './TagList.astro';
+
+interface Props {
+	project: ProjectEntry;
+}
+
+const { project } = Astro.props;
+const { title, summary, date, tags, demoUrl, repoUrl, cover } = project.data;
+const detailHref = withBase(`/projects/${project.id}/`);
+---
+
+<article class="project-card">
+	<a class="cover-link" href={detailHref} aria-label={`查看 ${title} 详情`}>
+		{cover ? (
+			<Media src={cover} alt={title} width={900} class="cover-img" />
+		) : (
+			<div class="cover-placeholder" aria-hidden="true">
+				<span>{title.slice(0, 1).toUpperCase()}</span>
+			</div>
+		)}
+	</a>
+	<div class="card-body">
+		<div class="meta">
+			<time datetime={date.toISOString()}>{formatDate(date)}</time>
+		</div>
+		<h3><a href={detailHref}>{title}</a></h3>
+		<p>{summary}</p>
+		<TagList tags={tags} channel="projects" />
+		<div class="actions">
+			<a class="action primary" href={detailHref}>查看详情 →</a>
+			{repoUrl && <a class="action" href={repoUrl} target="_blank" rel="noopener noreferrer">GitHub ↗</a>}
+			{demoUrl && <a class="action" href={demoUrl} target="_blank" rel="noopener noreferrer">Live Demo ↗</a>}
+		</div>
+	</div>
+</article>
+
+<style>
+	.project-card {
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		border: 1px solid var(--sl-color-gray-5);
+		border-radius: 0.75rem;
+		background: var(--sl-color-black);
+		transition: border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+	}
+	.project-card:hover {
+		border-color: var(--sl-color-accent);
+		transform: translateY(-2px);
+		box-shadow: 0 8px 24px rgb(0 0 0 / 12%);
+	}
+	.cover-link {
+		display: block;
+		aspect-ratio: 16 / 9;
+		overflow: hidden;
+	}
+	.cover-link :global(img) {
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+	}
+	.cover-placeholder {
+		display: grid;
+		place-items: center;
+		width: 100%;
+		height: 100%;
+		font-size: 3rem;
+		font-weight: 700;
+		color: var(--sl-color-accent);
+		background: linear-gradient(135deg, var(--sl-color-accent-low), var(--sl-color-gray-6));
+	}
+	.card-body {
+		display: flex;
+		flex-direction: column;
+		gap: 0.6rem;
+		padding: 1rem 1.1rem 1.2rem;
+	}
+	.meta {
+		font-size: var(--sl-text-xs);
+		color: var(--sl-color-gray-3);
+	}
+	h3 {
+		margin: 0;
+		font-size: var(--sl-text-lg);
+	}
+	h3 a {
+		text-decoration: none;
+	}
+	p {
+		margin: 0;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+		line-height: 1.6;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin-top: auto;
+		padding-top: 0.4rem;
+	}
+	.action {
+		font-size: var(--sl-text-xs);
+		text-decoration: none;
+		color: var(--sl-color-gray-2);
+	}
+	.action:hover {
+		color: var(--sl-color-accent);
+	}
+	.action.primary {
+		color: var(--sl-color-accent);
+		font-weight: 600;
+	}
+</style>

@@ -1,0 +1,68 @@
+---
+import { render } from 'astro:content';
+import ChannelLayout from '../../layouts/ChannelLayout.astro';
+import { publishedProjects, formatDate, type ProjectEntry } from '../../lib/content';
+import { withBase } from '../../lib/paths';
+import TagList from '../../components/TagList.astro';
+
+export async function getStaticPaths() {
+	const projects = await publishedProjects();
+	return projects.map((entry) => ({
+		params: { slug: entry.id },
+		props: { entry },
+	}));
+}
+
+interface Props {
+	entry: ProjectEntry;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const { title, summary, date, tags, demoUrl, repoUrl } = entry.data;
+---
+
+<ChannelLayout title={title} description={summary}>
+	<article>
+		<a class="back-link" href={withBase('/projects/')}>← 返回作品列表</a>
+		<div class="project-header">
+			<time datetime={date.toISOString()}>{formatDate(date)}</time>
+			<TagList tags={tags} channel="projects" />
+		</div>
+		<p class="summary">{summary}</p>
+		<div class="quick-links">
+			{repoUrl && <a class="pill" href={repoUrl} target="_blank" rel="noopener noreferrer">GitHub 源码 ↗</a>}
+			{demoUrl && <a class="pill primary" href={demoUrl} target="_blank" rel="noopener noreferrer">打开独立 Demo ↗</a>}
+		</div>
+		<hr />
+		<Content />
+	</article>
+</ChannelLayout>
+
+<style>
+	.project-header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+		margin-bottom: 1rem;
+		font-size: var(--sl-text-sm);
+		color: var(--sl-color-gray-3);
+	}
+	.summary {
+		font-size: var(--sl-text-lg);
+		line-height: 1.7;
+		color: var(--sl-color-gray-2);
+	}
+	.quick-links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin: 1.25rem 0;
+	}
+	hr {
+		margin: 1.75rem 0;
+		border: 0;
+		border-top: 1px solid var(--sl-color-gray-5);
+	}
+</style>
